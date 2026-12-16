@@ -1,0 +1,70 @@
+name: update-formula
+
+on:
+  schedule:
+    # Hourly; GitHub may delay scheduled runs slightly.
+    - cron: '13 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update formula to latest metacubexd release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_json="$(gh api repos/chai-j/metacubexd/releases/latest)"
+          tag="$(jq -r '.tag_name' <<<"$release_json")"
+          asset_url="$(jq -r '.assets[]? | select(.name == "metacubexd-companion.tar.gz") | .browser_download_url' <<<"$release_json" | head -n 1)"
+          if [ -z "$asset_url" ] || [ "$asset_url" = "null" ]; then
+            echo "Latest release (${tag}) has no metacubexd-companion.tar.gz asset yet; skipping."
+            exit 0
+          fi
+          curl -fsSL "$asset_url" -o /tmp/metacubexd-companion.tar.gz
+          sha="$(sha256sum /tmp/metacubexd-companion.tar.gz | awk '{print $1}')"
+          python3 - Formula/metacubexd-companion.rb "$tag" "$sha" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          tag = sys.argv[2]
+          sha = sys.argv[3]
+          text = path.read_text(encoding="utf-8")
+          text, count_url = re.subn(
+              r'  url "https://github\.com/chai-j/metacubexd/releases/download/[^"]+"',
+              f'  url "https://github.com/chai-j/metacubexd/releases/download/{tag}/metacubexd-companion.tar.gz"',
+              text,
+              count=1,
+          )
+          text, count_sha = re.subn(
+              r'  sha256 "[0-9a-f]{64}"',
+              f'  sha256 "{sha}"',
+              text,
+              count=1,
+          )
+          if count_url != 1 or count_sha != 1:
+              raise SystemExit("failed to locate formula url/sha256 lines")
+          path.write_text(text, encoding="utf-8")
+          PY
+          if git diff --quiet; then
+            echo "Formula already up to date for ${tag}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/metacubexd-companion.rb
+          git commit -m "chore: update metacubexd-companion to ${tag}"
+          git push

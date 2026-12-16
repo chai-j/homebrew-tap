@@ -21,6 +21,8 @@ class MetacubexdCompanion < Formula
       export PORT="${PORT:-8099}"
       export NITRO_HOST="$HOST"
       export NITRO_PORT="$PORT"
+      echo "[metacubexd-companion] dashboard: http://${HOST}:${PORT}"
+      echo "[metacubexd-companion] mihomo config: ${MIHOMO_CONFIG}"
       exec "#{node}" "#{libexec}/server/index.mjs" "$@"
     EOS
     chmod 0755, bin/"metacubexd-companion"
@@ -32,6 +34,24 @@ class MetacubexdCompanion < Formula
       exec "#{node}" "#{libexec}/scripts/setup-webui.mjs" "$@"
     EOS
     chmod 0755, bin/"metacubexd-companion-setup-webui"
+  end
+
+  def caveats
+    <<~EOS
+      metacubexd-companion serves its dashboard and config API at:
+        http://127.0.0.1:8099
+
+      Start it now and at login:
+        brew services start metacubexd-companion
+
+      To use the fork WebUI through mihomo instead:
+        metacubexd-companion-setup-webui --dir #{etc}/mihomo/ui-fork
+      then set `external-ui: ui-fork` in #{etc}/mihomo/config.yaml
+      and comment out `external-ui-url`. Restart mihomo and open:
+        http://127.0.0.1:9090/ui/
+
+      The companion service must stay running for config editing to work.
+    EOS
   end
 
   service do
