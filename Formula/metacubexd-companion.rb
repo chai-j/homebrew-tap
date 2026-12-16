@@ -10,7 +10,7 @@ class MetacubexdCompanion < Formula
   def install
     libexec.install "server", "public", "scripts"
     (var/"log").mkpath
-    node = Formula["node"].opt_bin / "node"
+    node = formula_opt_bin("node") / "node"
 
     (bin/"metacubexd-companion").write <<~EOS
       #!/bin/bash
