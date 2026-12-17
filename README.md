@@ -8,11 +8,17 @@ brew services start metacubexd-companion
 ```
 
 - Dashboard / config API: http://127.0.0.1:8099
-- Deploy the WebUI into mihomo's `external-ui` directory:
+- Show the service URL, token and config path:
 
 ```bash
-metacubexd-companion-setup-webui --dir /opt/homebrew/etc/mihomo/ui-fork
+metacubexd-companion info
 ```
+
+To enable config editing in mihomo's own WebUI (`http://127.0.0.1:9090/ui/`),
+open the Config page in the companion dashboard and use **Mihomo WebUI
+Integration** -> **Write config.js**. It only updates the `config.js` file in
+the current `external-ui` directory with `controlBase` and `controlToken`;
+`config.yaml` is not modified.
 
 The `update-formula` workflow checks the latest release of
 [chai-j/metacubexd](https://github.com/chai-j/metacubexd) every hour and bumps

@@ -22,7 +22,6 @@ class MetacubexdCompanion < Formula
       export PORT="${PORT:-8099}"
       export NITRO_HOST="$HOST"
       export NITRO_PORT="$PORT"
-      export UI_DIST="${UI_DIST:-#{libexec}/public}"
       TOKEN_FILE="${COMPANION_DATA_DIR}/token"
       case "${1:-}" in
         info|status|url|token|--help|-h)
@@ -72,12 +71,12 @@ class MetacubexdCompanion < Formula
       Start it now and at login:
         brew services start metacubexd-companion
 
-      To enable the fork WebUI through mihomo, open the Config page in
-      http://127.0.0.1:8099 and use "Mihomo WebUI Integration", or run:
-        metacubexd-companion-setup-webui --dir #{etc}/mihomo/ui-fork
-      Then set `external-ui: ui-fork` in #{etc}/mihomo/config.yaml, comment
-      out `external-ui-url`, restart mihomo and open:
-        http://127.0.0.1:9090/ui/
+      To enable config editing in mihomo's WebUI, open the Config page in
+      http://127.0.0.1:8099 and use "Mihomo WebUI Integration" -> "Write config.js".
+      It only writes controlBase/controlToken into the current external-ui
+      directory's config.js and does not modify config.yaml.
+      If the external-ui directory is not writable by your user, the card
+      shows the one-time chown command to run.
 
       The companion service must stay running for config editing to work.
     EOS
