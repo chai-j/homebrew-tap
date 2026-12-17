@@ -1,8 +1,8 @@
 class Metacubexd < Formula
   desc "Hosted config companion and dashboard for an existing mihomo instance"
   homepage "https://github.com/chai-j/metacubexd"
-  url "https://github.com/chai-j/metacubexd/releases/download/v1.280.2.8/metacubexd.tar.gz"
-  sha256 "3dfc7978177333306568c608e631c5f0f76773e75919b004f70cca36f351a407"
+  url "https://github.com/chai-j/metacubexd/releases/download/v1.280.2.9/metacubexd.tar.gz"
+  sha256 "edcfba2e6118153414ff8d7f394af8fa035a81648a171941684d1fdb20be0ef2"
   license "MIT"
 
   depends_on "node"
