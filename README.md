@@ -8,7 +8,7 @@ brew services start metacubexd
 ```
 
 - Dashboard / config API: http://127.0.0.1:8099
-- Show the service URL, token and config path (plaintext token requires macOS authentication):
+- Show the service URL, token and config path (plaintext token uses sudo authentication: Touch ID / password)):
 
 ```bash
 metacubexd info

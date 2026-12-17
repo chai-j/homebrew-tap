@@ -31,7 +31,7 @@ class Metacubexd < Formula
           return 1
         fi
         if [ "$(uname -s)" = "Darwin" ] && [ -z "${METACUBEXD_NO_AUTH:-}" ]; then
-          if ! /usr/bin/osascript -e 'do shell script "true" with administrator privileges' >/dev/null 2>&1; then
+          if ! sudo -v; then
             return 2
           fi
         fi
@@ -41,8 +41,8 @@ class Metacubexd < Formula
       case "${1:-}" in
         --help|-h)
           echo "usage: metacubexd [info|token]"
-          echo "  info   show service URL, config path and token (token requires macOS authentication)"
-          echo "  token  print only the control token (requires macOS authentication)"
+          echo "  info   show service URL, config path and token (token requires sudo authentication (Touch ID / password))"
+          echo "  token  print only the control token (requires sudo authentication (Touch ID / password))"
           exit 0
           ;;
         token)
@@ -53,7 +53,7 @@ class Metacubexd < Formula
           read_token
           rc=$?
           if [ "$rc" -eq 2 ]; then
-            echo "macOS authentication failed or was cancelled" >&2
+            echo "sudo authentication (Touch ID / password) failed or was cancelled" >&2
             exit 1
           fi
           [ "$rc" -eq 0 ] && echo
@@ -72,7 +72,7 @@ class Metacubexd < Formula
             if [ "$rc" -eq 0 ]; then
               echo "  token:       ${token}"
             else
-              echo "  token:       (macOS authentication failed or was cancelled)"
+              echo "  token:       (sudo authentication (Touch ID / password) failed or was cancelled)"
               exit 1
             fi
           else
@@ -84,7 +84,7 @@ class Metacubexd < Formula
 
       mkdir -p "${COMPANION_DATA_DIR}"
       echo "[metacubexd] dashboard: http://${HOST}:${PORT}"
-      echo "[metacubexd] token: stored in ${TOKEN_FILE} (run: metacubexd info; requires macOS authentication)"
+      echo "[metacubexd] token: stored in ${TOKEN_FILE} (run: metacubexd info; requires sudo authentication (Touch ID / password))"
       echo "[metacubexd] mihomo config: ${MIHOMO_CONFIG}"
       exec "$NODE" "#{libexec}/server/index.mjs" "$@"
     EOS
@@ -96,7 +96,7 @@ class Metacubexd < Formula
       metacubexd serves its dashboard and config API at:
         http://127.0.0.1:8099
 
-      Show the service URL, token and config path (token requires macOS authentication):
+      Show the service URL, token and config path (token requires sudo authentication (Touch ID / password)):
         metacubexd info
 
       The control token is generated on first start at:
