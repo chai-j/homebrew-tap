@@ -9,22 +9,57 @@ class Metacubexd < Formula
 
   def install
     libexec.install "server", "public", "scripts"
+    (etc/"metacubexd").mkpath
     (var/"log").mkpath
     node = formula_opt_bin("node") / "node"
 
     (bin/"metacubexd").write <<~EOS
       #!/bin/bash
       set -e
-      export COMPANION_DATA_DIR="${COMPANION_DATA_DIR:-$HOME/.config/metacubexd}"
+      export COMPANION_DATA_DIR="${COMPANION_DATA_DIR:-#{etc}/metacubexd}"
       export MIHOMO_CONFIG="${MIHOMO_CONFIG:-#{etc}/mihomo/config.yaml}"
       export MIHOMO_HOME="${MIHOMO_HOME:-#{etc}/mihomo}"
       export HOST="${HOST:-127.0.0.1}"
       export PORT="${PORT:-8099}"
       export NITRO_HOST="$HOST"
       export NITRO_PORT="$PORT"
-      TOKEN_FILE="${COMPANION_DATA_DIR}/token"
+      TOKEN_FILE="${COMPANION_DATA_DIR}/token.json"
+      NODE="#{node}"
+
+      read_token() {
+        if [ ! -f "$TOKEN_FILE" ]; then
+          return 1
+        fi
+        if [ "$(uname -s)" = "Darwin" ] && [ -z "${METACUBEXD_NO_AUTH:-}" ]; then
+          if ! /usr/bin/osascript -e 'do shell script "true" with administrator privileges' >/dev/null 2>&1; then
+            return 2
+          fi
+        fi
+        "$NODE" -e 'const fs=require("fs");const raw=fs.readFileSync(process.argv[1],"utf8").trim();let t=raw;try{const o=JSON.parse(raw);if(typeof o.token==="string")t=o.token}catch{}process.stdout.write(t)' "$TOKEN_FILE"
+      }
+
       case "${1:-}" in
-        info|status|url|token|--help|-h)
+        --help|-h)
+          echo "usage: metacubexd [info|token]"
+          echo "  info   show service URL, config path and token (token requires macOS authentication)"
+          echo "  token  print only the control token (requires macOS authentication)"
+          exit 0
+          ;;
+        token)
+          if [ ! -f "$TOKEN_FILE" ]; then
+            echo "token not generated yet; start the service once with: brew services start metacubexd" >&2
+            exit 1
+          fi
+          read_token
+          rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "macOS authentication failed or was cancelled" >&2
+            exit 1
+          fi
+          [ "$rc" -eq 0 ] && echo
+          exit "$rc"
+          ;;
+        info|status|url)
           echo "metacubexd"
           echo "  dashboard:   http://${HOST}:${PORT}"
           echo "  control API: http://${HOST}:${PORT}/api/control"
@@ -32,11 +67,13 @@ class Metacubexd < Formula
           echo "  config:      ${MIHOMO_CONFIG}"
           echo "  token file:  ${TOKEN_FILE}"
           if [ -f "$TOKEN_FILE" ]; then
-            if [ "${1:-}" = "token" ]; then
-              cat "$TOKEN_FILE"
-              echo
+            token="$(read_token)"
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "  token:       ${token}"
             else
-              echo "  token:       $(cat "$TOKEN_FILE")"
+              echo "  token:       (macOS authentication failed or was cancelled)"
+              exit 1
             fi
           else
             echo "  token:       (not generated yet; start the service once with: brew services start metacubexd)"
@@ -44,10 +81,12 @@ class Metacubexd < Formula
           exit 0
           ;;
       esac
+
+      mkdir -p "${COMPANION_DATA_DIR}"
       echo "[metacubexd] dashboard: http://${HOST}:${PORT}"
-      echo "[metacubexd] token: stored in ${TOKEN_FILE} (run: metacubexd info)"
+      echo "[metacubexd] token: stored in ${TOKEN_FILE} (run: metacubexd info; requires macOS authentication)"
       echo "[metacubexd] mihomo config: ${MIHOMO_CONFIG}"
-      exec "#{node}" "#{libexec}/server/index.mjs" "$@"
+      exec "$NODE" "#{libexec}/server/index.mjs" "$@"
     EOS
     chmod 0755, bin/"metacubexd"
   end
@@ -57,8 +96,11 @@ class Metacubexd < Formula
       metacubexd serves its dashboard and config API at:
         http://127.0.0.1:8099
 
-      Show the service URL, token and config path at any time:
+      Show the service URL, token and config path (token requires macOS authentication):
         metacubexd info
+
+      The control token is generated on first start at:
+        #{etc}/metacubexd/token.json
 
       Start it now and at login:
         brew services start metacubexd
@@ -87,5 +129,6 @@ class Metacubexd < Formula
     assert_path_exists libexec/"public/index.html"
     ENV["COMPANION_DATA_DIR"] = (testpath/"data").to_s
     assert_match "dashboard:", shell_output("#{bin}/metacubexd info")
+    assert_match "token not generated", shell_output("#{bin}/metacubexd token 2>&1", 1)
   end
 end

@@ -8,11 +8,14 @@ brew services start metacubexd
 ```
 
 - Dashboard / config API: http://127.0.0.1:8099
-- Show the service URL, token and config path:
+- Show the service URL, token and config path (plaintext token requires macOS authentication):
 
 ```bash
 metacubexd info
 ```
+
+The control token is generated on first service start at
+`/opt/homebrew/etc/metacubexd/token.json`.
 
 To enable config editing in mihomo's own WebUI (`http://127.0.0.1:9090/ui/`),
 open the Config page in the dashboard and use **Mihomo WebUI Integration** ->
