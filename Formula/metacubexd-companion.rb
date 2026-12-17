@@ -22,6 +22,7 @@ class MetacubexdCompanion < Formula
       export PORT="${PORT:-8099}"
       export NITRO_HOST="$HOST"
       export NITRO_PORT="$PORT"
+      export UI_DIST="${UI_DIST:-#{libexec}/public}"
       TOKEN_FILE="${COMPANION_DATA_DIR}/token"
       case "${1:-}" in
         info|status|url|token|--help|-h)
