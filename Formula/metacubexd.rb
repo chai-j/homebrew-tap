@@ -1,8 +1,8 @@
-class MetacubexdCompanion < Formula
+class Metacubexd < Formula
   desc "Hosted config companion and dashboard for an existing mihomo instance"
   homepage "https://github.com/chai-j/metacubexd"
-  url "https://github.com/chai-j/metacubexd/releases/download/v1.280.2.4/metacubexd-companion.tar.gz"
-  sha256 "9a8ab02cbdfca44291f51070a100e6e8f2e78c94d8503ab862a3c5c476d44ba1"
+  url "https://github.com/chai-j/metacubexd/releases/download/v0.0.0/metacubexd.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
 
   depends_on "node"
@@ -12,10 +12,10 @@ class MetacubexdCompanion < Formula
     (var/"log").mkpath
     node = formula_opt_bin("node") / "node"
 
-    (bin/"metacubexd-companion").write <<~EOS
+    (bin/"metacubexd").write <<~EOS
       #!/bin/bash
       set -e
-      export COMPANION_DATA_DIR="${COMPANION_DATA_DIR:-$HOME/.config/metacubexd-companion}"
+      export COMPANION_DATA_DIR="${COMPANION_DATA_DIR:-$HOME/.config/metacubexd}"
       export MIHOMO_CONFIG="${MIHOMO_CONFIG:-#{etc}/mihomo/config.yaml}"
       export MIHOMO_HOME="${MIHOMO_HOME:-#{etc}/mihomo}"
       export HOST="${HOST:-127.0.0.1}"
@@ -25,10 +25,10 @@ class MetacubexdCompanion < Formula
       TOKEN_FILE="${COMPANION_DATA_DIR}/token"
       case "${1:-}" in
         info|status|url|token|--help|-h)
-          echo "metacubexd-companion"
+          echo "metacubexd"
           echo "  dashboard:   http://${HOST}:${PORT}"
           echo "  control API: http://${HOST}:${PORT}/api/control"
-          echo "  mihomo WebUI: http://127.0.0.1:9090/ui/ (after enabling in Config page or setup-webui)"
+          echo "  mihomo WebUI: http://127.0.0.1:9090/ui/"
           echo "  config:      ${MIHOMO_CONFIG}"
           echo "  token file:  ${TOKEN_FILE}"
           if [ -f "$TOKEN_FILE" ]; then
@@ -39,37 +39,29 @@ class MetacubexdCompanion < Formula
               echo "  token:       $(cat "$TOKEN_FILE")"
             fi
           else
-            echo "  token:       (not generated yet; start the service once with: brew services start metacubexd-companion)"
+            echo "  token:       (not generated yet; start the service once with: brew services start metacubexd)"
           fi
           exit 0
           ;;
       esac
-      echo "[metacubexd-companion] dashboard: http://${HOST}:${PORT}"
-      echo "[metacubexd-companion] token: stored in ${TOKEN_FILE} (run: metacubexd-companion info)"
-      echo "[metacubexd-companion] mihomo config: ${MIHOMO_CONFIG}"
+      echo "[metacubexd] dashboard: http://${HOST}:${PORT}"
+      echo "[metacubexd] token: stored in ${TOKEN_FILE} (run: metacubexd info)"
+      echo "[metacubexd] mihomo config: ${MIHOMO_CONFIG}"
       exec "#{node}" "#{libexec}/server/index.mjs" "$@"
     EOS
-    chmod 0755, bin/"metacubexd-companion"
-
-    (bin/"metacubexd-companion-setup-webui").write <<~EOS
-      #!/bin/bash
-      set -e
-      export MCXD_UI_DIR="#{libexec}/public"
-      exec "#{node}" "#{libexec}/scripts/setup-webui.mjs" "$@"
-    EOS
-    chmod 0755, bin/"metacubexd-companion-setup-webui"
+    chmod 0755, bin/"metacubexd"
   end
 
   def caveats
     <<~EOS
-      metacubexd-companion serves its dashboard and config API at:
+      metacubexd serves its dashboard and config API at:
         http://127.0.0.1:8099
 
       Show the service URL, token and config path at any time:
-        metacubexd-companion info
+        metacubexd info
 
       Start it now and at login:
-        brew services start metacubexd-companion
+        brew services start metacubexd
 
       To enable config editing in mihomo's WebUI, open the Config page in
       http://127.0.0.1:8099 and use "Mihomo WebUI Integration" -> "Write config.js".
@@ -78,25 +70,22 @@ class MetacubexdCompanion < Formula
       If the external-ui directory is not writable by your user, the card
       shows the one-time chown command to run.
 
-      The companion service must stay running for config editing to work.
+      The metacubexd service must stay running for config editing to work.
     EOS
   end
 
   service do
-    run [opt_bin/"metacubexd-companion"]
+    run [opt_bin/"metacubexd"]
     keep_alive true
     working_dir var
-    log_path var/"log/metacubexd-companion.log"
-    error_log_path var/"log/metacubexd-companion.err.log"
+    log_path var/"log/metacubexd.log"
+    error_log_path var/"log/metacubexd.err.log"
   end
 
   test do
     assert_path_exists libexec/"server/index.mjs"
     assert_path_exists libexec/"public/index.html"
     ENV["COMPANION_DATA_DIR"] = (testpath/"data").to_s
-    system bin/"metacubexd-companion-setup-webui", "--dir", testpath/"ui",
-           "--mihomo-config", testpath/"missing.yaml", "--token", "test-token"
-    assert_match "controlBase", (testpath/"ui/config.js").read
-    assert_match "dashboard:", shell_output("#{bin}/metacubexd-companion info")
+    assert_match "dashboard:", shell_output("#{bin}/metacubexd info")
   end
 end
